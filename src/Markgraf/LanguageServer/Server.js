@@ -1,4 +1,4 @@
-export const startServerImpl = diagnosticsJson => () => {
+export const startServerImpl = diagnosticsJson => {
   let buffer = Buffer.alloc(0);
   const documents = new Map();
 

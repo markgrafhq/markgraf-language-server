@@ -7,12 +7,22 @@
   },
   "scripts": {
     "build": "spago build",
-    "test": "spago test"
+    "test": "spago test",
+    "prepack": "spago build"
   },
   "files": [
     "bin",
-    "output",
+    "output/**/*.js",
     "LICENSE"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "description": "Language server for Markgraf diagrams.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/markgrafhq/markgraf-language-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/markgrafhq/markgraf-language-server/issues"
+  },
+  "homepage": "https://github.com/markgrafhq/markgraf-language-server#readme"
 }

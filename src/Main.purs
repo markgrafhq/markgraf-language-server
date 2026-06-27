@@ -4,8 +4,7 @@ import Prelude
 
 import Effect (Effect)
 import Markgraf.LanguageServer.Diagnostics (diagnosticsJson)
+import Markgraf.LanguageServer.Server (startServer)
 
 main :: Effect Unit
-main = startServerImpl diagnosticsJson
-
-foreign import startServerImpl :: (String -> String) -> Effect Unit
+main = startServer diagnosticsJson

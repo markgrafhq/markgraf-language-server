@@ -22,8 +22,16 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       Array.length diagnostics `shouldEqual` 1
       map _.range.start diagnostics `shouldEqual` [ { line: 1, character: 2 } ]
 
+    it "emits semantic diagnostics with source positions" do
+      let diagnostics = diagnosticsFromSource semanticInvalidSource
+      Array.length diagnostics `shouldEqual` 1
+      map _.range.start diagnostics `shouldEqual` [ { line: 2, character: 2 } ]
+
 validSource :: String
 validSource = "seed 1\nkeyframe first {\n  +node a \"A\"\n}\n"
 
 invalidSource :: String
 invalidSource = "seed 1\n  nope\n"
+
+semanticInvalidSource :: String
+semanticInvalidSource = "seed 1\nkeyframe first {\n  -node missing\n}\n"

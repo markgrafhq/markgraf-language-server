@@ -10,6 +10,7 @@ import Prelude
 
 import Data.Either (Either(..))
 import Data.String as String
+import Markgraf.Animation.Surface (toAnimation)
 import Markgraf.Animation.SurfaceText (runSurfaceParserDetailed)
 
 -- LSP positions are zero-based.
@@ -26,28 +27,33 @@ type Diagnostic =
 
 diagnosticsFromSource :: String -> Array Diagnostic
 diagnosticsFromSource source = case runSurfaceParserDetailed source of
-  Right _ -> []
-  Left failure ->
-    [ { range:
-          { start: { line: toLspIndex failure.line, character: toLspIndex failure.column }
-          , end: { line: toLspIndex failure.line, character: toLspIndex failure.column + 1 }
-          }
-      , severity: 1
-      , source: "markgraf"
-      , message: failure.msg
+  Left failure -> [ diagnostic failure.msg failure.line failure.column ]
+  Right surface -> case toAnimation surface of
+    Left failure -> [ diagnostic failure.msg failure.line failure.column ]
+    Right _ -> []
+
+
+diagnostic :: String -> Int -> Int -> Diagnostic
+diagnostic message line column =
+  { range:
+      { start: { line: toLspIndex line, character: toLspIndex column }
+      , end: { line: toLspIndex line, character: toLspIndex column + 1 }
       }
-    ]
+  , severity: 1
+  , source: "markgraf"
+  , message
+  }
 
 diagnosticsJson :: String -> String
 diagnosticsJson source = "[" <> String.joinWith "," (map diagnosticJson (diagnosticsFromSource source)) <> "]"
 
 
 diagnosticJson :: Diagnostic -> String
-diagnosticJson diagnostic =
-  "{\"range\":" <> rangeJson diagnostic.range
-    <> ",\"severity\":" <> show diagnostic.severity
-    <> ",\"source\":\"" <> escapeJson diagnostic.source <> "\""
-    <> ",\"message\":\"" <> escapeJson diagnostic.message <> "\"}"
+diagnosticJson item =
+  "{\"range\":" <> rangeJson item.range
+    <> ",\"severity\":" <> show item.severity
+    <> ",\"source\":\"" <> escapeJson item.source <> "\""
+    <> ",\"message\":\"" <> escapeJson item.message <> "\"}"
 
 rangeJson :: Range -> String
 rangeJson range =
