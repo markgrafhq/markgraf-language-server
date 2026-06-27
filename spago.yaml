@@ -1,0 +1,26 @@
+workspace:
+  packageSet:
+    registry: 73.2.0
+  extraPackages:
+    markgraf-lib:
+      path: ../markgraf/lib
+    yoga-json: "5.2.0"
+
+package:
+  name: markgraf-language-server
+  dependencies:
+    - arrays: ">=7.3.0 <8.0.0"
+    - effect: ">=4.0.0 <5.0.0"
+    - either: ">=6.1.0 <7.0.0"
+    - integers: ">=6.0.0 <7.0.0"
+    - maybe: ">=6.0.0 <7.0.0"
+    - markgraf-lib
+    - nullable: ">=6.0.0 <7.0.0"
+    - prelude: ">=6.0.2 <7.0.0"
+    - run: ">=5.0.0 <6.0.0"
+    - strings: ">=6.0.1 <7.0.0"
+  test:
+    main: Test.Main
+    dependencies:
+      - console: ">=6.1.0 <7.0.0"
+      - spec: ">=8.1.1 <9.0.0"
