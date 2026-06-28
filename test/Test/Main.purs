@@ -27,6 +27,12 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       Array.length diagnostics `shouldEqual` 1
       map _.range.start diagnostics `shouldEqual` [ { line: 2, character: 2 } ]
 
+    it "squiggles the unknown edge endpoint" do
+      let diagnostics = diagnosticsFromSource unknownEdgeEndpointSource
+      Array.length diagnostics `shouldEqual` 1
+      map _.range diagnostics `shouldEqual`
+        [ { start: { line: 3, character: 10 }, end: { line: 3, character: 11 } } ]
+
 validSource :: String
 validSource = "seed 1\nkeyframe first {\n  +node a \"A\"\n}\n"
 
@@ -35,3 +41,6 @@ invalidSource = "seed 1\n  nope\n"
 
 semanticInvalidSource :: String
 semanticInvalidSource = "seed 1\nkeyframe first {\n  -node missing\n}\n"
+
+unknownEdgeEndpointSource :: String
+unknownEdgeEndpointSource = "seed 1\nkeyframe first {\n  +node a \"A\"\n  +edge a b\n}\n"

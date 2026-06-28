@@ -8,8 +8,11 @@ module Markgraf.LanguageServer.Diagnostics
 
 import Prelude
 
+import Data.Array as Array
 import Data.Either (Either(..))
+import Data.Maybe (Maybe(..))
 import Data.String as String
+import Data.String.CodeUnits as CodeUnits
 import Markgraf.Animation.Surface (toAnimation)
 import Markgraf.Animation.SurfaceText (runSurfaceParserDetailed)
 
@@ -27,22 +30,43 @@ type Diagnostic =
 
 diagnosticsFromSource :: String -> Array Diagnostic
 diagnosticsFromSource source = case runSurfaceParserDetailed source of
-  Left failure -> [ diagnostic failure.msg failure.line failure.column ]
+  Left failure -> [ diagnostic failure.msg failure.line failure.column 1 ]
   Right surface -> case toAnimation surface of
-    Left failure -> [ diagnostic failure.msg failure.line failure.column ]
+    Left failure -> [ semanticDiagnostic source failure.msg failure.line failure.column ]
     Right _ -> []
 
 
-diagnostic :: String -> Int -> Int -> Diagnostic
-diagnostic message line column =
+semanticDiagnostic :: String -> String -> Int -> Int -> Diagnostic
+semanticDiagnostic source message line fallbackColumn =
+  case unknownNodeRange source message line of
+    Just range -> diagnostic message line range.column range.width
+    Nothing -> diagnostic message line fallbackColumn 1
+
+
+diagnostic :: String -> Int -> Int -> Int -> Diagnostic
+diagnostic message line column width =
   { range:
       { start: { line: toLspIndex line, character: toLspIndex column }
-      , end: { line: toLspIndex line, character: toLspIndex column + 1 }
+      , end: { line: toLspIndex line, character: toLspIndex column + max 1 width }
       }
   , severity: 1
   , source: "markgraf"
   , message
   }
+
+unknownNodeRange :: String -> String -> Int -> Maybe { column :: Int, width :: Int }
+unknownNodeRange source message line = do
+  node <- unknownNode message
+  lineText <- Array.index (String.split (String.Pattern "\n") source) (toLspIndex line)
+  column <- CodeUnits.indexOf (String.Pattern node) lineText
+  pure { column: column + 1, width: CodeUnits.length node }
+
+
+unknownNode :: String -> Maybe String
+unknownNode message = do
+  suffix <- Array.index (String.split (String.Pattern ": unknown node ") message) 1
+  Array.index (String.split (String.Pattern ", ") suffix) 0
+
 
 diagnosticsJson :: String -> String
 diagnosticsJson source = "[" <> String.joinWith "," (map diagnosticJson (diagnosticsFromSource source)) <> "]"
