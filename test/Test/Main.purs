@@ -33,6 +33,12 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       map _.range diagnostics `shouldEqual`
         [ { start: { line: 3, character: 10 }, end: { line: 3, character: 11 } } ]
 
+    it "does not match unknown node names inside keywords" do
+      let diagnostics = diagnosticsFromSource unknownSingleLetterEndpointSource
+      Array.length diagnostics `shouldEqual` 1
+      map _.range diagnostics `shouldEqual`
+        [ { start: { line: 3, character: 12 }, end: { line: 3, character: 13 } } ]
+
 validSource :: String
 validSource = "seed 1\nkeyframe first {\n  +node a \"A\"\n}\n"
 
@@ -44,3 +50,6 @@ semanticInvalidSource = "seed 1\nkeyframe first {\n  -node missing\n}\n"
 
 unknownEdgeEndpointSource :: String
 unknownEdgeEndpointSource = "seed 1\nkeyframe first {\n  +node a \"A\"\n  +edge a b\n}\n"
+
+unknownSingleLetterEndpointSource :: String
+unknownSingleLetterEndpointSource = "seed 1\nkeyframe first {\n  +node api \"API\"\n  +edge api d\n}\n"

@@ -9,6 +9,7 @@ module Markgraf.LanguageServer.Diagnostics
 import Prelude
 
 import Data.Array as Array
+import Data.Char as Char
 import Data.Either (Either(..))
 import Data.Maybe (Maybe(..))
 import Data.String as String
@@ -58,7 +59,7 @@ unknownNodeRange :: String -> String -> Int -> Maybe { column :: Int, width :: I
 unknownNodeRange source message line = do
   node <- unknownNode message
   lineText <- Array.index (String.split (String.Pattern "\n") source) (toLspIndex line)
-  column <- CodeUnits.indexOf (String.Pattern node) lineText
+  column <- tokenIndexOf node lineText
   pure { column: column + 1, width: CodeUnits.length node }
 
 
@@ -66,6 +67,38 @@ unknownNode :: String -> Maybe String
 unknownNode message = do
   suffix <- Array.index (String.split (String.Pattern ": unknown node ") message) 1
   Array.index (String.split (String.Pattern ", ") suffix) 0
+
+
+tokenIndexOf :: String -> String -> Maybe Int
+tokenIndexOf token text = go 0
+  where
+  go start = case CodeUnits.indexOf' (String.Pattern token) start text of
+    Nothing -> Nothing
+    Just index | isTokenAt index -> Just index
+    Just index -> go (index + 1)
+
+  isTokenAt index =
+    not (isIdentifierCharacterAt (index - 1))
+      && not (isIdentifierCharacterAt (index + CodeUnits.length token))
+
+  isIdentifierCharacterAt index = case CodeUnits.charAt index text of
+    Nothing -> false
+    Just char -> isIdentifierCharacter char
+
+
+isIdentifierCharacter :: Char -> Boolean
+isIdentifierCharacter char =
+  isBetween 'a' 'z' char
+    || isBetween 'A' 'Z' char
+    || isBetween '0' '9' char
+    || char == '_'
+    || char == '-'
+
+
+isBetween :: Char -> Char -> Char -> Boolean
+isBetween low high char =
+  Char.toCharCode low <= Char.toCharCode char
+    && Char.toCharCode char <= Char.toCharCode high
 
 
 diagnosticsJson :: String -> String
